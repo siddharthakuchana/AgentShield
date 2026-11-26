@@ -3,6 +3,10 @@
 import os
 from typing import List
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 class Settings:
     """Application settings class."""
@@ -12,6 +16,8 @@ class Settings:
     DESCRIPTION: str = "AI Agent Security & Authorization Framework"
     API_PREFIX: str = os.getenv("API_PREFIX", "/api/v1")
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")
+
+    DATABASE_URL: str = os.getenv("DATABASE_URL", "")
 
     # Allowed CORS origins
     CORS_ORIGINS: List[str] = [
