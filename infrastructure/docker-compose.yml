@@ -1,0 +1,21 @@
+﻿services:
+  postgres:
+    image: postgres:17
+    container_name: agentshield-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agentshield
+      POSTGRES_USER: agentshield_user
+      POSTGRES_PASSWORD: agentshield_dev_password
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - agentshield_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentshield_user -d agentshield"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  agentshield_postgres_data:
