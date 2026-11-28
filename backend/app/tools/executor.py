@@ -1,4 +1,4 @@
-"""Controlled tool execution interface."""
+"""Controlled and authorized tool execution interface."""
 
 from typing import Any
 
@@ -7,6 +7,8 @@ from app.tools.schemas import (
     CalculateSumArguments,
     GetSystemStatusArguments,
 )
+from app.security.permissions import Role
+from app.security.policy import authorize
 
 
 TOOL_SCHEMAS = {
@@ -15,8 +17,14 @@ TOOL_SCHEMAS = {
 }
 
 
-def execute_tool(name: str, arguments: dict[str, Any]) -> Any:
-    """Validate arguments and execute a registered tool."""
+def execute_tool(name: str, arguments: dict[str, Any], role: Role) -> Any:
+    """Authorize, validate arguments, and execute a registered tool."""
+
+    if not authorize(role, name):
+        raise PermissionError(
+            f"Role '{role.value}' is not authorized to execute '{name}'."
+        )
+
     tool = registry.get(name)
 
     schema = TOOL_SCHEMAS.get(name)
