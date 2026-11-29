@@ -1,4 +1,4 @@
-"""Controlled and authorized tool execution interface."""
+"""Controlled, role-authorized, and policy-enforced tool execution."""
 
 from typing import Any
 
@@ -9,6 +9,7 @@ from app.tools.schemas import (
 )
 from app.security.permissions import Role
 from app.security.policy import authorize
+from app.security.policy_evaluator import evaluate_agent_policy
 
 
 TOOL_SCHEMAS = {
@@ -17,12 +18,24 @@ TOOL_SCHEMAS = {
 }
 
 
-def execute_tool(name: str, arguments: dict[str, Any], role: Role) -> Any:
-    """Authorize, validate arguments, and execute a registered tool."""
+def execute_tool(
+    name: str,
+    arguments: dict[str, Any],
+    role: Role,
+    agent_id: str,
+) -> Any:
+    """Authorize, evaluate agent policy, validate, and execute."""
 
     if not authorize(role, name):
         raise PermissionError(
             f"Role '{role.value}' is not authorized to execute '{name}'."
+        )
+
+    allowed, reason = evaluate_agent_policy(agent_id, name)
+
+    if not allowed:
+        raise PermissionError(
+            f"Agent '{agent_id}' policy rejected tool '{name}': {reason}"
         )
 
     tool = registry.get(name)
