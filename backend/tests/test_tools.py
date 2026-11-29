@@ -16,14 +16,16 @@ def test_registered_tools():
 
 def test_get_system_status():
     """Verify authorized status tool execution."""
-    result = execute_tool("get_system_status", {}, Role.READ_ONLY)
+    result = execute_tool("get_system_status", {}, Role.READ_ONLY, "status_agent")
 
     assert result["status"] == "operational"
 
 
 def test_calculate_sum():
     """Verify authorized calculation tool execution."""
-    result = execute_tool("calculate_sum", {"a": 5, "b": 3}, Role.CALCULATOR)
+    result = execute_tool(
+        "calculate_sum", {"a": 5, "b": 3}, Role.CALCULATOR, "calculator_agent"
+    )
 
     assert result == 8
 
@@ -31,12 +33,14 @@ def test_calculate_sum():
 def test_unknown_tool_rejected():
     """Verify unknown tools are denied."""
     with pytest.raises(PermissionError):
-        execute_tool("unknown_tool", {}, Role.ADMIN)
+        execute_tool("unknown_tool", {}, Role.ADMIN, "status_agent")
 
 
 def test_calculate_sum_valid_arguments():
     """Verify valid arguments pass schema validation."""
-    result = execute_tool("calculate_sum", {"a": 10, "b": 5}, Role.CALCULATOR)
+    result = execute_tool(
+        "calculate_sum", {"a": 10, "b": 5}, Role.CALCULATOR, "calculator_agent"
+    )
 
     assert result == 15
 
@@ -44,38 +48,42 @@ def test_calculate_sum_valid_arguments():
 def test_calculate_sum_invalid_arguments():
     """Verify invalid arguments are rejected."""
     with pytest.raises(ValueError):
-        execute_tool("calculate_sum", {"a": "hello", "b": 5}, Role.CALCULATOR)
+        execute_tool(
+            "calculate_sum", {"a": "hello", "b": 5}, Role.CALCULATOR, "calculator_agent"
+        )
 
 
 def test_read_only_role_denied_calculation():
     """Verify read-only role cannot calculate."""
     with pytest.raises(PermissionError):
-        execute_tool("calculate_sum", {"a": 5, "b": 3}, Role.READ_ONLY)
+        execute_tool("calculate_sum", {"a": 5, "b": 3}, Role.READ_ONLY, "calculator_agent")
 
 
 def test_calculator_role_denied_status():
     """Verify calculator role cannot access system status."""
     with pytest.raises(PermissionError):
-        execute_tool("get_system_status", {}, Role.CALCULATOR)
+        execute_tool("get_system_status", {}, Role.CALCULATOR, "status_agent")
 
 
 def test_admin_can_execute_status():
-    """Verify admin can execute the status tool."""
-    result = execute_tool("get_system_status", {}, Role.ADMIN)
+    """Verify admin can execute status with matching agent policy."""
+    result = execute_tool("get_system_status", {}, Role.ADMIN, "status_agent")
 
     assert result["status"] == "operational"
 
 
 def test_admin_can_calculate():
-    """Verify admin can execute the calculation tool."""
-    result = execute_tool("calculate_sum", {"a": 7, "b": 3}, Role.ADMIN)
+    """Verify admin can calculate with matching agent policy."""
+    result = execute_tool(
+        "calculate_sum", {"a": 7, "b": 3}, Role.ADMIN, "calculator_agent"
+    )
 
     assert result == 10
 
 
 def test_agent_invokes_status_tool():
-    """Verify read-only agent selects and executes the status tool."""
-    agent = ToolAgent(Role.READ_ONLY)
+    """Verify agent selects and executes the status tool."""
+    agent = ToolAgent(Role.READ_ONLY, "status_agent")
 
     result = agent.run("Check system status")
 
@@ -84,7 +92,19 @@ def test_agent_invokes_status_tool():
 
 def test_agent_rejects_unknown_task():
     """Verify agent rejects tasks it cannot interpret."""
-    agent = ToolAgent(Role.READ_ONLY)
+    agent = ToolAgent(Role.READ_ONLY, "status_agent")
 
     with pytest.raises(ValueError, match="appropriate tool"):
         agent.run("Do something unknown")
+
+
+def test_agent_policy_blocks_tool():
+    """Verify an agent policy blocks a tool even if the role permits it."""
+    with pytest.raises(PermissionError, match="policy rejected"):
+        execute_tool("get_system_status", {}, Role.ADMIN, "restricted_agent")
+
+
+def test_unknown_agent_policy_blocks_execution():
+    """Verify agents without policies cannot execute tools."""
+    with pytest.raises(PermissionError, match="No policy found"):
+        execute_tool("get_system_status", {}, Role.ADMIN, "unknown_agent")
