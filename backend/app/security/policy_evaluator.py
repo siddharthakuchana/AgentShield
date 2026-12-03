@@ -1,11 +1,13 @@
 
-"""Evaluate agent policies with provenance checks."""
+"""Evaluate agent policies with provenance and risk checks."""
 
 from app.security.policy_config import AGENT_POLICIES
 from app.security.provenance import (
     InstructionProvenance,
     InstructionSource,
 )
+from app.security.risk import RiskLevel
+from app.security.risk_engine import assess_risk
 
 
 def evaluate_agent_policy(
@@ -13,7 +15,7 @@ def evaluate_agent_policy(
     tool_name: str,
     provenance: InstructionProvenance,
 ) -> tuple[bool, str]:
-    """Evaluate agent policy and instruction provenance."""
+    """Evaluate agent policy, provenance, and action risk."""
 
     # Reject untrusted content before considering tool permissions.
     if not provenance.trusted:
@@ -42,4 +44,15 @@ def evaluate_agent_policy(
     if tool_name not in policy.allowed_tools:
         return False, f"Tool '{tool_name}' is not in the allowed tools list."
 
-    return True, "Policy and provenance allow this tool."
+    # Assess the risk of the requested action.
+    risk = assess_risk(
+        tool_name=tool_name,
+        provenance_trusted=provenance.trusted,
+    )
+
+    if risk.level == RiskLevel.HIGH:
+        return False, f"High-risk action rejected. {risk.reason}"
+
+    return True, (
+        f"Policy and provenance allow this tool. {risk.reason}"
+    )
