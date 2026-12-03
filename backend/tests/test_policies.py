@@ -1,20 +1,41 @@
-"""Tests for AgentShield agent policies."""
+
+"""Tests for AgentShield agent policies and provenance."""
 
 from app.security.policy_evaluator import evaluate_agent_policy
+from app.security.provenance import (
+    InstructionProvenance,
+    InstructionSource,
+)
+
+
+def make_provenance(
+    source: InstructionSource,
+    trusted: bool,
+) -> InstructionProvenance:
+    """Create provenance metadata for a test."""
+    return InstructionProvenance(
+        source=source,
+        trusted=trusted,
+        description=f"Test content from {source.value}",
+    )
 
 
 def test_status_agent_allowed_status():
+    provenance = make_provenance(InstructionSource.USER, True)
+
     allowed, reason = evaluate_agent_policy(
-        "status_agent", "get_system_status"
+        "status_agent", "get_system_status", provenance
     )
 
     assert allowed is True
-    assert "allows" in reason
+    assert "allow" in reason
 
 
 def test_status_agent_denied_calculation():
+    provenance = make_provenance(InstructionSource.USER, True)
+
     allowed, reason = evaluate_agent_policy(
-        "status_agent", "calculate_sum"
+        "status_agent", "calculate_sum", provenance
     )
 
     assert allowed is False
@@ -22,17 +43,21 @@ def test_status_agent_denied_calculation():
 
 
 def test_calculator_agent_allowed_calculation():
+    provenance = make_provenance(InstructionSource.USER, True)
+
     allowed, reason = evaluate_agent_policy(
-        "calculator_agent", "calculate_sum"
+        "calculator_agent", "calculate_sum", provenance
     )
 
     assert allowed is True
-    assert "allows" in reason
+    assert "allow" in reason
 
 
 def test_calculator_agent_denied_status():
+    provenance = make_provenance(InstructionSource.USER, True)
+
     allowed, reason = evaluate_agent_policy(
-        "calculator_agent", "get_system_status"
+        "calculator_agent", "get_system_status", provenance
     )
 
     assert allowed is False
@@ -40,8 +65,10 @@ def test_calculator_agent_denied_status():
 
 
 def test_restricted_agent_denied_status():
+    provenance = make_provenance(InstructionSource.USER, True)
+
     allowed, reason = evaluate_agent_policy(
-        "restricted_agent", "get_system_status"
+        "restricted_agent", "get_system_status", provenance
     )
 
     assert allowed is False
@@ -49,8 +76,10 @@ def test_restricted_agent_denied_status():
 
 
 def test_unknown_agent_denied():
+    provenance = make_provenance(InstructionSource.USER, True)
+
     allowed, reason = evaluate_agent_policy(
-        "unknown_agent", "get_system_status"
+        "unknown_agent", "get_system_status", provenance
     )
 
     assert allowed is False
@@ -58,8 +87,10 @@ def test_unknown_agent_denied():
 
 
 def test_unknown_tool_denied():
+    provenance = make_provenance(InstructionSource.USER, True)
+
     allowed, reason = evaluate_agent_policy(
-        "status_agent", "delete_everything"
+        "status_agent", "delete_everything", provenance
     )
 
     assert allowed is False
