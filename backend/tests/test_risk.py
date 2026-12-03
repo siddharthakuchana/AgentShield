@@ -33,3 +33,35 @@ def test_unknown_tool_is_high_risk():
 
     assert result.score == 80
     assert result.level == RiskLevel.HIGH
+
+
+def test_untrusted_provenance_increases_risk():
+    result = assess_risk(
+        tool_name="get_system_status",
+        provenance_trusted=False,
+    )
+
+    assert result.score == 60
+    assert result.level == RiskLevel.MEDIUM
+
+
+def test_argument_risk_changes_risk_level():
+    result = assess_risk(
+        tool_name="get_system_status",
+        provenance_trusted=True,
+        argument_risk=20,
+    )
+
+    assert result.score == 30
+    assert result.level == RiskLevel.MEDIUM
+
+
+def test_risk_score_is_capped_at_100():
+    result = assess_risk(
+        tool_name="unknown_tool",
+        provenance_trusted=False,
+        argument_risk=100,
+    )
+
+    assert result.score == 100
+    assert result.level == RiskLevel.HIGH
