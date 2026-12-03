@@ -95,3 +95,36 @@ def test_unknown_tool_denied():
 
     assert allowed is False
     assert "not in the allowed tools list" in reason
+
+
+def test_untrusted_user_content_denied():
+    provenance = make_provenance(InstructionSource.USER, False)
+
+    allowed, reason = evaluate_agent_policy(
+        "status_agent", "get_system_status", provenance
+    )
+
+    assert allowed is False
+    assert "Untrusted content" in reason
+
+
+def test_tool_output_cannot_authorize_tool():
+    provenance = make_provenance(InstructionSource.TOOL_OUTPUT, True)
+
+    allowed, reason = evaluate_agent_policy(
+        "status_agent", "get_system_status", provenance
+    )
+
+    assert allowed is False
+    assert "tool_output" in reason
+
+
+def test_external_content_cannot_authorize_tool():
+    provenance = make_provenance(InstructionSource.EXTERNAL_CONTENT, True)
+
+    allowed, reason = evaluate_agent_policy(
+        "status_agent", "get_system_status", provenance
+    )
+
+    assert allowed is False
+    assert "external_content" in reason
