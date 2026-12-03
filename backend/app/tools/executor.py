@@ -1,4 +1,5 @@
-"""Controlled, role-authorized, and policy-enforced tool execution."""
+
+"""Controlled, role-authorized, and provenance-aware tool execution."""
 
 from typing import Any
 
@@ -10,6 +11,10 @@ from app.tools.schemas import (
 from app.security.permissions import Role
 from app.security.policy import authorize
 from app.security.policy_evaluator import evaluate_agent_policy
+from app.security.provenance import (
+    InstructionProvenance,
+    InstructionSource,
+)
 
 
 TOOL_SCHEMAS = {
@@ -23,15 +28,28 @@ def execute_tool(
     arguments: dict[str, Any],
     role: Role,
     agent_id: str,
+    provenance: InstructionProvenance | None = None,
 ) -> Any:
-    """Authorize, evaluate agent policy, validate, and execute."""
+    """Authorize, evaluate provenance, validate, and execute."""
 
     if not authorize(role, name):
         raise PermissionError(
             f"Role '{role.value}' is not authorized to execute '{name}'."
         )
 
-    allowed, reason = evaluate_agent_policy(agent_id, name)
+    # Default to a direct user instruction if provenance is omitted.
+    if provenance is None:
+        provenance = InstructionProvenance(
+            source=InstructionSource.USER,
+            trusted=True,
+            description="Direct user request",
+        )
+
+    allowed, reason = evaluate_agent_policy(
+        agent_id,
+        name,
+        provenance,
+    )
 
     if not allowed:
         raise PermissionError(
