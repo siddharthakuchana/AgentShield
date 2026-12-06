@@ -775,3 +775,526 @@ td {
     font-size: 10px;
   }
 }
+
+/* ===== AgentShield modern light dashboard polish ===== */
+
+:root {
+  font-family: "Inter", sans-serif;
+  color: #202938;
+  background: #f6f7fb;
+}
+
+body {
+  background: #f6f7fb;
+}
+
+.dashboard {
+  background: #f6f7fb;
+}
+
+/* Light compact sidebar */
+
+.sidebar {
+  width: 238px;
+  background: #ffffff;
+  color: #596579;
+  border-right: 1px solid #e9edf3;
+  padding: 25px 15px 18px;
+}
+
+.brand {
+  margin-bottom: 38px;
+}
+
+.brand h1 {
+  color: #202938;
+}
+
+.brand span {
+  color: #9aa4b3;
+}
+
+.brand-icon {
+  background: #5268f4;
+  border-radius: 13px;
+  box-shadow: 0 5px 12px rgba(82, 104, 244, 0.18);
+}
+
+.nav-label {
+  color: #a0a9b7;
+}
+
+.nav-item {
+  color: #6d7889;
+  border-radius: 10px;
+  margin-bottom: 4px;
+  transition: background 0.18s ease, color 0.18s ease;
+}
+
+.nav-item:hover {
+  background: #f3f5fb;
+  color: #4054d8;
+}
+
+.nav-item.active {
+  background: #eef1ff;
+  color: #5268e8;
+  font-weight: 600;
+}
+
+.nav-item b {
+  background: #fff1d9;
+  color: #b77a20;
+}
+
+.sidebar-bottom {
+  border-top: 1px solid #edf0f5;
+}
+
+/* Main workspace */
+
+.main-content {
+  padding: 0 32px;
+  background: #f6f7fb;
+}
+
+.topbar {
+  border-bottom: 1px solid #e9edf3;
+  min-height: 88px;
+}
+
+.breadcrumb {
+  color: #9aa4b3;
+}
+
+.breadcrumb strong {
+  color: #465164;
+}
+
+.topbar h2 {
+  color: #202938;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.welcome {
+  padding: 30px 0 24px;
+}
+
+.eyebrow {
+  color: #6878e8;
+  letter-spacing: 1.4px;
+}
+
+.welcome h3 {
+  color: #202938;
+  font-size: 22px;
+}
+
+.welcome p:not(.eyebrow) {
+  color: #8b96a7;
+}
+
+.date-chip {
+  background: #ffffff;
+  border-color: #e6eaf1;
+  color: #697588;
+  border-radius: 10px;
+}
+
+/* KPI cards */
+
+.overview-grid {
+  gap: 18px;
+}
+
+.metric-card {
+  background: #ffffff;
+  border: 1px solid #e8ecf3;
+  border-radius: 16px;
+  padding: 22px;
+  box-shadow: 0 5px 18px rgba(28, 39, 60, 0.035);
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.metric-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 9px 24px rgba(28, 39, 60, 0.06);
+}
+
+.metric-top {
+  color: #8792a3;
+}
+
+.metric-value {
+  color: #202938;
+  font-weight: 700;
+}
+
+/* Panels and content cards */
+
+.content-grid {
+  gap: 20px;
+  margin-top: 22px;
+}
+
+.panel {
+  background: #ffffff;
+  border: 1px solid #e8ecf3;
+  border-radius: 16px;
+  box-shadow: 0 5px 18px rgba(28, 39, 60, 0.035);
+  overflow: hidden;
+}
+
+.panel-header {
+  padding: 22px 22px 18px;
+}
+
+.panel-header h3 {
+  color: #202938;
+  font-size: 14px;
+}
+
+.panel-header p {
+  color: #929cad;
+}
+
+.panel-header a {
+  color: #6274e8;
+}
+
+/* Tables */
+
+thead {
+  background: #f8f9fc;
+}
+
+th {
+  color: #8c97a7;
+  letter-spacing: 0.35px;
+  font-size: 10px;
+}
+
+td {
+  color: #687487;
+  border-top-color: #edf0f5;
+}
+
+tbody tr:hover {
+  background: #fafbfe;
+}
+
+.agent-name {
+  color: #303c50;
+}
+
+.time {
+  color: #9aa4b3;
+}
+
+/* Agent and approval lists */
+
+.approval-list,
+.agent-list {
+  padding-left: 22px;
+  padding-right: 22px;
+}
+
+.approval-item,
+.agent-item {
+  border-top-color: #edf0f5;
+}
+
+.agent-info strong {
+  color: #303c50;
+}
+
+.agent-info span {
+  color: #929cad;
+}
+
+/* Status and action controls */
+
+.review-button {
+  border-radius: 9px;
+  transition: transform 0.15s ease, opacity 0.15s ease;
+}
+
+.review-button:hover {
+  transform: translateY(-1px);
+}
+
+.icon-button {
+  border-radius: 10px;
+}
+
+.live-indicator {
+  color: #687487;
+}
+
+.footer {
+  color: #a0a9b7;
+  border-top: 1px solid #e9edf3;
+}
+
+/* Responsive refinements */
+
+@media (max-width: 1200px) {
+  .sidebar {
+    width: 220px;
+  }
+
+  .main-content {
+    padding: 0 24px;
+  }
+}
+
+@media (max-width: 760px) {
+  .sidebar {
+    width: 68px;
+    padding: 22px 9px;
+  }
+
+  .main-content {
+    padding: 0 15px;
+  }
+
+  .welcome {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .overview-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .overview-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .topbar {
+    align-items: flex-start;
+    gap: 12px;
+    padding: 18px 0;
+  }
+}
+
+
+/* Keep dashboard tables inside their cards */
+
+.panel table {
+  width: 100%;
+  table-layout: fixed;
+}
+
+.panel th,
+.panel td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+.panel td {
+  vertical-align: top;
+}
+
+.panel th:first-child,
+.panel td:first-child {
+  overflow-wrap: normal;
+}
+
+/* Authorization decisions table: improve column proportions */
+
+.panel table {
+  table-layout: auto;
+}
+
+.panel th:nth-child(1),
+.panel td:nth-child(1) {
+  width: 18%;
+}
+
+.panel th:nth-child(2),
+.panel td:nth-child(2) {
+  width: 20%;
+}
+
+.panel th:nth-child(3),
+.panel td:nth-child(3) {
+  width: 15%;
+}
+
+.panel th:nth-child(4),
+.panel td:nth-child(4) {
+  width: 30%;
+}
+
+.panel th:nth-child(5),
+.panel td:nth-child(5) {
+  width: 17%;
+}
+
+.panel th,
+.panel td {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+/* Authorization table: improve column proportions */
+
+.content-grid > .panel:first-child {
+  min-width: 0;
+}
+
+.content-grid > .panel:first-child table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+.content-grid > .panel:first-child th:nth-child(1),
+.content-grid > .panel:first-child td:nth-child(1) {
+  width: 18%;
+}
+
+.content-grid > .panel:first-child th:nth-child(2),
+.content-grid > .panel:first-child td:nth-child(2) {
+  width: 20%;
+}
+
+.content-grid > .panel:first-child th:nth-child(3),
+.content-grid > .panel:first-child td:nth-child(3) {
+  width: 13%;
+}
+
+.content-grid > .panel:first-child th:nth-child(4),
+.content-grid > .panel:first-child td:nth-child(4) {
+  width: 31%;
+}
+
+.content-grid > .panel:first-child th:nth-child(5),
+.content-grid > .panel:first-child td:nth-child(5) {
+  width: 18%;
+}
+
+/* Allow explanation text to wrap naturally */
+
+.content-grid > .panel:first-child td:nth-child(4) {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.content-grid > .panel:first-child th:nth-child(5),
+.content-grid > .panel:first-child td:nth-child(5) {
+  white-space: nowrap;
+}
+
+
+/* Lower dashboard cards: approval and agent activity */
+
+.lower-grid {
+  gap: 20px;
+  margin-top: 22px;
+}
+
+.lower-grid > .panel {
+  min-width: 0;
+}
+
+.approval-list,
+.agent-list {
+  padding: 0 22px 10px;
+}
+
+.approval-item,
+.agent-item {
+  gap: 14px;
+  padding: 17px 0;
+  border-top: 1px solid #edf0f5;
+  transition: background 0.18s ease;
+}
+
+.approval-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: #f1f3ff;
+  color: #6374e8;
+}
+
+.approval-info,
+.agent-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.approval-info strong,
+.agent-info strong {
+  color: #303c50;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.approval-info span,
+.agent-info span {
+  margin-top: 5px;
+  color: #929cad;
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+/* Approval action buttons */
+
+.approval-item button,
+.approval-item .review-button {
+  flex-shrink: 0;
+  border-radius: 9px;
+  font-weight: 600;
+}
+
+/* Agent status labels */
+
+.agent-item .status,
+.agent-item .badge {
+  flex-shrink: 0;
+  border-radius: 8px;
+}
+
+/* Card headers */
+
+.lower-grid .panel-header {
+  padding: 22px 22px 18px;
+}
+
+.lower-grid .panel-header h3 {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.lower-grid .panel-header p {
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+/* Smaller screens */
+
+@media (max-width: 760px) {
+  .lower-grid {
+    gap: 16px;
+  }
+
+  .approval-list,
+  .agent-list {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .approval-item,
+  .agent-item {
+    gap: 10px;
+  }
+}
+
