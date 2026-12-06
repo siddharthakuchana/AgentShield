@@ -1,10 +1,13 @@
+
 """Argument schemas for AgentShield tools."""
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class CalculateSumArguments(BaseModel):
     """Validate arguments for the calculate_sum tool."""
+
+    model_config = ConfigDict(extra="forbid")
 
     a: float = Field(description="First number")
     b: float = Field(description="Second number")
@@ -13,4 +16,4 @@ class CalculateSumArguments(BaseModel):
 class GetSystemStatusArguments(BaseModel):
     """Validate arguments for the get_system_status tool."""
 
-    pass
+    model_config = ConfigDict(extra="forbid")

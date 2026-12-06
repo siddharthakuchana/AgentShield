@@ -43,4 +43,4 @@ def test_policy_rejects_high_risk_action(monkeypatch):
     )
 
     assert allowed is False
-    assert "High-risk action rejected" in reason
+    assert "High-risk action requires approval" in reason

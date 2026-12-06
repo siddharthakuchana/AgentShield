@@ -1,41 +1,67 @@
-# AgentShield Architecture Overview
 
-## Overview
-AgentShield is an enterprise-grade AI Agent Security & Authorization Framework. It acts as an intermediary governance layer between autonomous agents, their tools, user prompts, and execution environments.
+flowchart TB
+    User["User / Reviewer"]
 
-```
-       +--------------------------------------------+
-       |             Client Applications            |
-       |         (React UI / CLI / SDK)             |
-       +--------------------------------------------+
-                             |
-                             v
-+----------------------------------------------------------+
-|                     AgentShield API                      |
-|                     (FastAPI Gateway)                    |
-|                                                          |
-|  +----------------------------------------------------+  |
-|  |           Authorization & Policy Engine            |  |
-|  |             (Planned for Future Phases)            |  |
-|  +----------------------------------------------------+  |
-|                                                          |
-|  +----------------------------------------------------+  |
-|  |             Agent Interceptor & Guardrails         |  |
-|  |             (Planned for Future Phases)            |  |
-|  +----------------------------------------------------+  |
-+----------------------------------------------------------+
-                             |
-             +---------------+---------------+
-             |                               |
-             v                               v
-    +-----------------+             +-----------------+
-    |   LLM / Model   |             |   Agent Tools   |
-    |    Providers    |             |   & Services    |
-    +-----------------+             +-----------------+
-```
+    subgraph Frontend["Frontend"]
+        UI["React Security Dashboard"]
+    end
 
-## Architectural Tenets
-1. **Zero Trust for Agent Actions:** Agent tool calls and plan steps must be explicitly verifiable and authorized.
-2. **Modular & Pluggable:** The framework separates core API, policy engine, and frontend interfaces.
-3. **Auditability:** Complete logging and observability of agent interactions.
-4. **Developer-Friendly:** Clean APIs with OpenAPI specifications and lightweight modern frontend integration.
+    subgraph Backend["FastAPI Backend"]
+        API["REST API Routers"]
+
+        subgraph AgentFlow["Agent Execution"]
+            Agent["ToolAgent"]
+            Gateway["Enforcement Gateway"]
+            Executor["Controlled Tool Executor"]
+        end
+
+        subgraph Security["Security Controls"]
+            RoleAuth["Role Authorization"]
+            Policy["Agent Policy"]
+            Provenance["Instruction Provenance"]
+            Risk["Risk Assessment"]
+            Approval["Human Approval Service"]
+        end
+
+        subgraph Tools["Tool Layer"]
+            Registry["Tool Registry"]
+            Status["System Status Tool"]
+            Calculator["Calculator Tool"]
+        end
+
+        Audit["Audit Service / In-Memory Store"]
+        ApprovalStore["Approval Store - In Memory"]
+    end
+
+    subgraph Data["Database"]
+        DB["PostgreSQL"]
+        AgentModel["Agent Records"]
+    end
+
+    User --> UI
+    UI --> API
+    API --> Agent
+    Agent --> Gateway
+    Gateway --> Executor
+
+    Executor --> RoleAuth
+    Executor --> Policy
+    Policy --> Provenance
+    Policy --> Risk
+    Executor --> Approval
+    Approval --> ApprovalStore
+
+    Executor --> Registry
+    Registry --> Status
+    Registry --> Calculator
+
+    Executor --> Audit
+    Approval --> Audit
+
+    API --> AgentModel
+    AgentModel --> DB
+
+    API --> Audit
+    API --> ApprovalStore
+    Audit --> UI
+    ApprovalStore --> UI

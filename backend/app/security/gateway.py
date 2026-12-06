@@ -18,8 +18,9 @@ class EnforcementGateway:
         role: Role,
         agent_id: str,
         provenance: InstructionProvenance,
+        approval_id: str | None = None,
     ) -> Any:
-        """Authorize and execute a tool through the security boundary."""
+        """Request execution through the controlled executor."""
 
         return execute_tool(
             name=tool_name,
@@ -27,4 +28,5 @@ class EnforcementGateway:
             role=role,
             agent_id=agent_id,
             provenance=provenance,
+            approval_id=approval_id,
         )
