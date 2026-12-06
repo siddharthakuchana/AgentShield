@@ -11,6 +11,7 @@ class ApprovalStore:
 
     def create(self, request: ApprovalRequest) -> ApprovalRequest:
         """Save a new approval request."""
+
         if request.approval_id in self._requests:
             raise ValueError("Approval request already exists.")
 
@@ -19,6 +20,7 @@ class ApprovalStore:
 
     def get(self, approval_id: str) -> ApprovalRequest:
         """Retrieve an approval request."""
+
         request = self._requests.get(approval_id)
 
         if request is None:
@@ -28,4 +30,14 @@ class ApprovalStore:
 
     def list_requests(self) -> list[ApprovalRequest]:
         """Return all stored approval requests."""
+
         return list(self._requests.values())
+
+    def save(self, request: ApprovalRequest) -> ApprovalRequest:
+        """Save changes to an existing approval request."""
+
+        if request.approval_id not in self._requests:
+            raise ValueError("Approval request not found.")
+
+        self._requests[request.approval_id] = request
+        return request

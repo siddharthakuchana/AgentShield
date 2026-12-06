@@ -1,41 +1,34 @@
-
-/* Global styles for AgentShield security dashboard */
+/* Global base styles for AgentShield dark security dashboard */
 
 :root {
-  font-family: "Inter", sans-serif;
+  color-scheme: dark;
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-
-  color: #182230;
-  background: #f5f7fb;
+  color: #f4f4f5;
+  background-color: #09090b;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-html {
-  min-width: 320px;
-  min-height: 100%;
-  background: #f5f7fb;
-}
-
+html,
 body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  background-color: #09090b;
+  color: #f4f4f5;
 }
 
 #root {
   width: 100%;
-  max-width: none;
   min-height: 100vh;
-  margin: 0;
-  padding: 0;
-  border: none;
-  text-align: left;
 }
 
 h1,
@@ -51,4 +44,3 @@ textarea,
 select {
   font: inherit;
 }
-

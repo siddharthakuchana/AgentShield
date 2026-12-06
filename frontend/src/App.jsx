@@ -1,5 +1,46 @@
 import { useEffect, useState } from "react";
 import "./App.css";
+import {
+  CheckCircleIcon,
+  GithubIcon,
+  OverviewIcon,
+  PolicyIcon,
+  RefreshIcon,
+  ShieldIcon,
+  TerminalIcon,
+  UsersIcon,
+} from "./Icons";
+import { RingChart } from "./RingChart";
+
+const NAV_ITEMS = [
+  { id: "overview", label: "Overview", icon: OverviewIcon },
+  { id: "authorization", label: "Authorization", icon: PolicyIcon },
+  { id: "approvals", label: "Approvals", icon: CheckCircleIcon, badge: true },
+  { id: "audit", label: "Audit Logs", icon: TerminalIcon },
+  { id: "agents", label: "Agents", icon: UsersIcon },
+];
+
+async function fetchDashboardData() {
+  const [agentsResponse, approvalsResponse, auditResponse] = await Promise.all(
+    [
+      fetch("/api/v1/agents/"),
+      fetch("/api/v1/approvals/"),
+      fetch("/api/v1/audit/"),
+    ]
+  );
+
+  if (!agentsResponse.ok || !approvalsResponse.ok || !auditResponse.ok) {
+    throw new Error("Could not load dashboard data from the backend.");
+  }
+
+  const [agentsData, approvalsData, auditData] = await Promise.all([
+    agentsResponse.json(),
+    approvalsResponse.json(),
+    auditResponse.json(),
+  ]);
+
+  return { agentsData, approvalsData, auditData };
+}
 
 function App() {
   const [agents, setAgents] = useState([]);
@@ -9,31 +50,15 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [reviewingId, setReviewingId] = useState("");
+  const [activeSection, setActiveSection] = useState("overview");
 
   async function loadDashboard() {
     setLoading(true);
     setError("");
 
     try {
-      const [agentsResponse, approvalsResponse, auditResponse] =
-        await Promise.all([
-          fetch("/api/v1/agents/"),
-          fetch("/api/v1/approvals/"),
-          fetch("/api/v1/audit/"),
-        ]);
-
-      if (
-        !agentsResponse.ok ||
-        !approvalsResponse.ok ||
-        !auditResponse.ok
-      ) {
-        throw new Error("Could not load dashboard data from the backend.");
-      }
-
-      const agentsData = await agentsResponse.json();
-      const approvalsData = await approvalsResponse.json();
-      const auditData = await auditResponse.json();
-
+      const { agentsData, approvalsData, auditData } =
+        await fetchDashboardData();
       setAgents(agentsData);
       setApprovals(approvalsData);
       setAuditLogs(auditData);
@@ -45,7 +70,30 @@ function App() {
   }
 
   useEffect(() => {
-    loadDashboard();
+    let cancelled = false;
+
+    fetchDashboardData()
+      .then(({ agentsData, approvalsData, auditData }) => {
+        if (!cancelled) {
+          setAgents(agentsData);
+          setApprovals(approvalsData);
+          setAuditLogs(auditData);
+        }
+      })
+      .catch((err) => {
+        if (!cancelled) {
+          setError(err.message || "Something went wrong while loading data.");
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function reviewApproval(approvalId, approved) {
@@ -93,8 +141,40 @@ function App() {
       event.event_type === "action_blocked"
   );
 
+  const authEvents = auditLogs.filter(
+    (event) =>
+      event.event_type === "authorization" ||
+      event.event_type === "action_blocked"
+  );
+
+  const breakdownTotal = Math.max(
+    allowedEvents.length + blockedEvents.length + pendingApprovals.length,
+    1
+  );
+
+  const breakdownData = [
+    {
+      label: "Allowed",
+      value: allowedEvents.length,
+      maxValue: breakdownTotal,
+      color: "#4ade80",
+    },
+    {
+      label: "Blocked",
+      value: blockedEvents.length,
+      maxValue: breakdownTotal,
+      color: "#f87171",
+    },
+    {
+      label: "Pending",
+      value: pendingApprovals.length,
+      maxValue: breakdownTotal,
+      color: "#facc15",
+    },
+  ];
+
   function formatTime(value) {
-    if (!value) return "—";
+    if (!value) return "--";
 
     const date = new Date(value);
 
@@ -102,7 +182,11 @@ function App() {
       return String(value);
     }
 
-    return date.toLocaleTimeString();
+    return date.toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    });
   }
 
   function formatLabel(value) {
@@ -117,48 +201,39 @@ function App() {
     <div className="dashboard">
       <aside className="sidebar">
         <div className="brand">
-          <div className="brand-icon">A</div>
-          <div>
+          <ShieldIcon className="brand-mark" />
+          <div className="brand-copy">
             <h1>AgentShield</h1>
-            <span>Agent Security Platform</span>
+            <span>Control Plane</span>
           </div>
         </div>
 
-        <div className="nav-label">PLATFORM</div>
+        <div className="nav-section">
+          <div className="nav-label">Navigation</div>
+          <nav aria-label="Dashboard sections">
+            {NAV_ITEMS.map(({ id, label, icon: Icon, badge }) => (
+              <a
+                key={id}
+                href={`#${id}`}
+                className={`nav-item${activeSection === id ? " active" : ""}`}
+                onClick={() => setActiveSection(id)}
+              >
+                <Icon className="nav-icon" />
+                <span className="nav-text">{label}</span>
+                {badge && (
+                  <span className="nav-count">{pendingApprovals.length}</span>
+                )}
+              </a>
+            ))}
+          </nav>
+        </div>
 
-        <nav>
-          <a className="nav-item active" href="#overview">
-            ▦ <span>Overview</span>
-          </a>
-          <a className="nav-item" href="#authorization">
-            ◇ <span>Authorization</span>
-          </a>
-          <a className="nav-item" href="#approvals">
-            ✓ <span>Approvals</span>
-            <b>{pendingApprovals.length}</b>
-          </a>
-          <a className="nav-item" href="#audit">
-            ≡ <span>Audit Logs</span>
-          </a>
-          <a className="nav-item" href="#agents">
-            ◉ <span>Agents</span>
-          </a>
-        </nav>
-
-        <div className="sidebar-bottom">
-          <div className="system-status">
-            <span className="status-dot" />
+        <div className="sidebar-footer">
+          <div className="gateway-line">
+            <span className={`status-dot${error ? " error" : ""}`} />
             <div>
-              <strong>Enforcement active</strong>
-              <small>Security gateway online</small>
-            </div>
-          </div>
-
-          <div className="user-profile">
-            <div className="avatar">AD</div>
-            <div>
-              <strong>Administrator</strong>
-              <small>Security operator</small>
+              <strong>{error ? "Gateway unreachable" : "Enforcement active"}</strong>
+              <small>FastAPI policy boundary</small>
             </div>
           </div>
         </div>
@@ -168,245 +243,208 @@ function App() {
         <header className="topbar">
           <div>
             <div className="breadcrumb">
-              Workspace / <strong>Security overview</strong>
+              AgentShield / <span>Overview</span>
             </div>
-            <h2>Security overview</h2>
+            <h2>Security Overview</h2>
           </div>
 
-          <div className="topbar-right">
-            <span className="live-indicator">
-              <span className="status-dot" /> Live backend data
+          <div className="topbar-actions">
+            <span className={`connection-pill${error ? " offline" : ""}`}>
+              <span className={`status-dot${error ? " error" : ""}`} />
+              {error ? "Disconnected" : "API Connected"}
             </span>
             <button
-              className="icon-button"
-              aria-label="Refresh dashboard"
+              type="button"
+              className="refresh-button"
               onClick={loadDashboard}
+              disabled={loading}
             >
-              ↻
+              <RefreshIcon className={loading ? "spin" : ""} />
+              <span>{loading ? "Syncing" : "Refresh"}</span>
             </button>
           </div>
         </header>
 
-        <section className="welcome">
-          <div>
-            <p className="eyebrow">AGENTSHIELD CONTROL CENTER</p>
-            <h3>Security at a glance</h3>
-            <p>
-              Monitor agent behavior, authorization decisions, and security events.
-            </p>
-          </div>
-          <div className="date-chip">● Live monitoring</div>
-        </section>
-
-        {loading && (
-          <div className="panel">
-            Loading dashboard data from AgentShield API...
-          </div>
-        )}
-
         {error && (
-          <div className="panel" role="alert">
+          <div className="alert-banner" role="alert">
             <strong>Backend error:</strong> {error}
           </div>
         )}
 
-        <section className="overview-grid">
+        <section className="metrics-strip" aria-label="Key security metrics">
           <article className="metric-card">
-            <div className="metric-top">
-              <span>Registered agents</span>
-              <span className="metric-indicator green" />
-            </div>
+            <span className="metric-label">Registered Agents</span>
             <strong className="metric-value">{agents.length}</strong>
-            <p>From backend database</p>
+            <span className="metric-meta">Active registry records</span>
           </article>
 
           <article className="metric-card">
-            <div className="metric-top">
-              <span>Audit events</span>
-              <span className="metric-indicator blue" />
-            </div>
+            <span className="metric-label">Audit Events</span>
             <strong className="metric-value">{auditLogs.length}</strong>
-            <p>Recorded security events</p>
+            <span className="metric-meta">Total recorded executions</span>
           </article>
 
           <article className="metric-card">
-            <div className="metric-top">
-              <span>Blocked actions</span>
-              <span className="metric-indicator red" />
-            </div>
-            <strong className="metric-value">{blockedEvents.length}</strong>
-            <p>Denied or blocked events</p>
+            <span className="metric-label">Blocked Actions</span>
+            <strong className="metric-value danger">{blockedEvents.length}</strong>
+            <span className="metric-meta">Policy &amp; provenance denials</span>
           </article>
 
           <article className="metric-card">
-            <div className="metric-top">
-              <span>Pending approvals</span>
-              <span className="metric-indicator amber" />
-            </div>
-            <strong className="metric-value">
-              {pendingApprovals.length}
-            </strong>
-            <p>Waiting for review</p>
+            <span className="metric-label">Pending Approvals</span>
+            <strong className="metric-value warn">{pendingApprovals.length}</strong>
+            <span className="metric-meta">Awaiting operator review</span>
           </article>
         </section>
 
-        <section className="content-grid">
-          
-          <article className="panel authorization-panel" id="authorization">
-  <div className="panel-header">
-    <div>
-      <h3>Authorization decisions</h3>
-      <p>Why AgentShield allowed or blocked an action</p>
-    </div>
-    <a href="#audit">View audit logs →</a>
-  </div>
-
-  <div className="table-wrap">
-    <table>
-      <thead>
-        <tr>
-          <th>Agent</th>
-          <th>Action</th>
-          <th>Decision</th>
-          <th>Security explanation</th>
-          <th>Time</th>
-        </tr>
-      </thead>
-
-      <tbody>
-        {auditLogs
-          .filter(
-            (event) =>
-              event.event_type === "authorization" ||
-              event.event_type === "action_blocked"
-          )
-          .slice(0, 8)
-          .map((event) => {
-            const allowed = event.outcome === "allowed";
-            const decision = allowed ? "Allowed" : "Blocked";
-
-            return (
-              <tr key={event.event_id}>
-                <td className="agent-name">
-                  {event.agent_id || "Unknown"}
-                </td>
-
-                <td>{event.tool_name || "—"}</td>
-
-                <td>
-                  <span
-                    className={`decision ${decision.toLowerCase()}`}
-                  >
-                    {decision}
-                  </span>
-                </td>
-
-                <td>
-                  {event.reason || "No decision explanation recorded."}
-                </td>
-
-                <td className="time">
-                  {formatTime(event.timestamp)}
-                </td>
-              </tr>
-            );
-          })}
-
-        {!loading &&
-          auditLogs.filter(
-            (event) =>
-              event.event_type === "authorization" ||
-              event.event_type === "action_blocked"
-          ).length === 0 && (
-            <tr>
-              <td colSpan="5">
-                No authorization decisions recorded yet.
-              </td>
-            </tr>
-          )}
-      </tbody>
-    </table>
-  </div>
-          </article>
-
-
-          <article className="panel risk-panel" id="risk">
+        <section className="primary-grid">
+          <article className="panel" id="authorization">
             <div className="panel-header">
               <div>
-                <h3>Risk assessment</h3>
-                <p>Risk engine status</p>
+                <h3>Authorization Decisions</h3>
+                <p>Policy and provenance enforcement results</p>
               </div>
+              <a className="panel-link" href="#audit">
+                View all logs
+              </a>
             </div>
 
-            <div className="risk-score">
-              <div className="risk-ring">
-                <strong>—</strong>
-                <span>NOT CONNECTED</span>
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Agent</th>
+                    <th>Tool</th>
+                    <th>Decision</th>
+                    <th>Reason</th>
+                    <th>Time</th>
+                  </tr>
+                </thead>
+
+                <tbody>
+                  {authEvents.slice(0, 8).map((event) => {
+                    const allowed = event.outcome === "allowed";
+                    const decision = allowed ? "Allowed" : "Blocked";
+
+                    return (
+                      <tr key={event.event_id}>
+                        <td className="mono agent-cell">
+                          {event.agent_id || "unknown"}
+                        </td>
+                        <td className="mono tool-cell">
+                          {event.tool_name || "--"}
+                        </td>
+                        <td>
+                          <span
+                            className={`decision-tag ${
+                              allowed ? "allowed" : "blocked"
+                            }`}
+                          >
+                            {decision}
+                          </span>
+                        </td>
+                        <td className="reason-cell">
+                          {event.reason || "No decision explanation recorded."}
+                        </td>
+                        <td className="mono time-cell">
+                          {formatTime(event.timestamp)}
+                        </td>
+                      </tr>
+                    );
+                  })}
+
+                  {!loading && authEvents.length === 0 && (
+                    <tr>
+                      <td colSpan="5" className="empty-cell">
+                        No authorization decisions recorded yet.
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <article className="panel telemetry-panel" id="risk">
+            <div className="panel-header">
+              <div>
+                <h3>Decision Breakdown</h3>
+                <p>Live event distribution</p>
               </div>
+              <span className="mono muted-count">{auditLogs.length} total</span>
             </div>
 
-            <div className="risk-legend">
-              <p>
-                Risk assessments are currently calculated inside the backend.
-              </p>
-              <p>
-                A dedicated risk API endpoint is needed to display live risk
-                scores here.
-              </p>
+            <div className="ring-wrap">
+              <RingChart
+                data={breakdownData}
+                size={184}
+                centerLabel="Audit events"
+                centerValue={auditLogs.length}
+              />
+            </div>
+
+            <div className="breakdown-list">
+              {breakdownData.map((item) => (
+                <div className="breakdown-row" key={item.label}>
+                  <span
+                    className="legend-swatch"
+                    style={{ backgroundColor: item.color }}
+                  />
+                  <span className="legend-label">{item.label}</span>
+                  <strong className="mono legend-value">{item.value}</strong>
+                </div>
+              ))}
             </div>
           </article>
         </section>
 
-        <section className="content-grid lower-grid">
+        <section className="secondary-grid">
           <article className="panel" id="approvals">
             <div className="panel-header">
               <div>
-                <h3>Pending approvals</h3>
-                <p>Actions waiting for human review</p>
+                <h3>Pending Approvals</h3>
+                <p>Actions gated for human sign-off</p>
               </div>
-              <span className="count-badge">{pendingApprovals.length}</span>
+              <span className="mono panel-count">{pendingApprovals.length}</span>
             </div>
 
-            <div className="approval-list">
-              {pendingApprovals.map((item) => (
-                <div className="approval-item" key={item.approval_id}>
-                  <div className="approval-icon">!</div>
+            <div className="list-body">
+              {pendingApprovals.map((item) => {
+                const isBusy = reviewingId === item.approval_id;
 
-                  <div className="approval-info">
-                    <strong>{item.tool_name}</strong>
-                    <span>
-                      {item.agent_id} · Pending review
-                    </span>
+                return (
+                  <div className="list-row" key={item.approval_id}>
+                    <div className="row-copy">
+                      <strong className="mono">{item.tool_name}</strong>
+                      <span>
+                        <span className="mono">{item.agent_id}</span> · Pending review
+                      </span>
+                    </div>
+
+                    <div className="approval-actions">
+                      <button
+                        type="button"
+                        className="action-btn approve"
+                        disabled={isBusy}
+                        onClick={() => reviewApproval(item.approval_id, true)}
+                      >
+                        {isBusy ? "Saving..." : "Approve"}
+                      </button>
+                      <button
+                        type="button"
+                        className="action-btn reject"
+                        disabled={isBusy}
+                        onClick={() => reviewApproval(item.approval_id, false)}
+                      >
+                        Reject
+                      </button>
+                    </div>
                   </div>
-
-                  <div>
-                    <button
-                      className="review-button"
-                      disabled={reviewingId === item.approval_id}
-                      onClick={() =>
-                        reviewApproval(item.approval_id, true)
-                      }
-                    >
-                      {reviewingId === item.approval_id
-                        ? "Working..."
-                        : "Approve"}
-                    </button>
-
-                    <button
-                      className="review-button"
-                      disabled={reviewingId === item.approval_id}
-                      onClick={() =>
-                        reviewApproval(item.approval_id, false)
-                      }
-                    >
-                      Reject
-                    </button>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
 
               {!loading && pendingApprovals.length === 0 && (
-                <p>No pending approval requests.</p>
+                <p className="empty-state">No pending approval requests.</p>
               )}
             </div>
           </article>
@@ -414,51 +452,54 @@ function App() {
           <article className="panel" id="agents">
             <div className="panel-header">
               <div>
-                <h3>Agent activity</h3>
-                <p>Registered agent records</p>
+                <h3>Registered Agents</h3>
+                <p>Configured identities in registry</p>
               </div>
-              <span>{agents.length} agents</span>
+              <span className="mono panel-count">{agents.length}</span>
             </div>
 
-            <div className="agent-list">
+            <div className="list-body">
               {agents.map((agent, index) => {
                 const agentName =
                   agent.name ||
                   agent.agent_id ||
                   agent.id ||
-                  `Agent ${index + 1}`;
+                  `agent_${index + 1}`;
 
                 return (
-                  <div className="agent-item" key={agent.id || agentName}>
-                    <div className="agent-avatar">AI</div>
-
-                    <div className="agent-info">
-                      <strong>{agentName}</strong>
-                      <span>{formatLabel(agent.role || "Registered agent")}</span>
+                  <div className="list-row" key={agent.id || agentName}>
+                    <div className="row-copy">
+                      <strong className="mono">{agentName}</strong>
+                      <span>
+                        {agent.description ||
+                          formatLabel(agent.role || "Registered agent")}
+                      </span>
                     </div>
 
-                    <div className="agent-status">
+                    <span className="agent-status">
                       <span className="status-dot" />
                       {formatLabel(agent.status || "Registered")}
-                    </div>
+                    </span>
                   </div>
                 );
               })}
 
               {!loading && agents.length === 0 && (
-                <p>No agents registered in the database.</p>
+                <p className="empty-state">
+                  No agents registered in the database.
+                </p>
               )}
             </div>
           </article>
         </section>
 
-        <section className="panel" id="audit">
+        <section className="panel audit-panel" id="audit">
           <div className="panel-header">
             <div>
-              <h3>Audit logs</h3>
-              <p>Latest security events from the backend</p>
+              <h3>Audit Logs</h3>
+              <p>Latest security events from the backend store</p>
             </div>
-            <span>{auditLogs.length} events</span>
+            <span className="mono panel-count">{auditLogs.length} events</span>
           </div>
 
           <div className="table-wrap">
@@ -477,12 +518,22 @@ function App() {
                 {auditLogs.slice(0, 10).map((event) => (
                   <tr key={event.event_id}>
                     <td>{formatLabel(event.event_type)}</td>
-                    <td className="agent-name">
-                      {event.agent_id || "—"}
+                    <td className="mono agent-cell">
+                      {event.agent_id || "--"}
                     </td>
-                    <td>{event.tool_name || "—"}</td>
-                    <td>{formatLabel(event.outcome)}</td>
-                    <td className="time">
+                    <td className="mono tool-cell">
+                      {event.tool_name || "--"}
+                    </td>
+                    <td>
+                      <span
+                        className={`outcome-text ${
+                          event.outcome === "allowed" ? "allowed" : "blocked"
+                        }`}
+                      >
+                        {formatLabel(event.outcome)}
+                      </span>
+                    </td>
+                    <td className="mono time-cell">
                       {formatTime(event.timestamp)}
                     </td>
                   </tr>
@@ -490,7 +541,9 @@ function App() {
 
                 {!loading && auditLogs.length === 0 && (
                   <tr>
-                    <td colSpan="5">No audit events recorded yet.</td>
+                    <td colSpan="5" className="empty-cell">
+                      No audit events recorded yet.
+                    </td>
                   </tr>
                 )}
               </tbody>
@@ -500,7 +553,19 @@ function App() {
 
         <footer className="footer">
           <span>AgentShield Security Platform</span>
-          <span>Connected to FastAPI · Live API data</span>
+          <div className="footer-right">
+            <span className="mono">FastAPI · Control Plane</span>
+            <a
+              className="github-link"
+              href="https://github.com/siddharthakuchana/AgentShield"
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Open AgentShield repository on GitHub"
+            >
+              <GithubIcon />
+              <span>siddharthakuchana/AgentShield</span>
+            </a>
+          </div>
         </footer>
       </main>
     </div>

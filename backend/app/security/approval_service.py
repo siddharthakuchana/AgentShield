@@ -1,4 +1,3 @@
-
 """Approval workflow service for AgentShield."""
 
 import hmac
@@ -10,6 +9,7 @@ from app.security.approval import (
     calculate_action_fingerprint,
 )
 from app.security.approval_store import ApprovalStore
+from app.security.postgres_approval_store import PostgresApprovalStore
 from app.security.audit import AuditEventType, AuditOutcome
 from app.security.audit_service import audit_service
 
@@ -57,6 +57,9 @@ class ApprovalService:
         )
 
         request.reviewed_at = datetime.now(timezone.utc)
+
+        # Persist the review decision.
+        self.store.save(request)
 
         # Record the human approval decision in the audit log.
         audit_service.record_event(
@@ -125,11 +128,15 @@ class ApprovalService:
                 "Requested action does not match the approved action."
             )
 
-        # Mark as consumed only after all checks pass.
+        # Persist consumption after all checks pass.
         request.status = ApprovalStatus.CONSUMED
+        self.store.save(request)
 
         return request
 
 
 # Shared approval service used by the API and gateway.
-approval_service = ApprovalService()
+# Default ApprovalService() instances remain in-memory for isolated tests.
+approval_service = ApprovalService(
+    store=PostgresApprovalStore()
+)
